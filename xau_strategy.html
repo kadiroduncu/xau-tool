@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XAU Strategy Console — Auto Data</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 16px;
+    line-height: 1.5;
+  }
+  .container { max-width: 900px; margin: 0 auto; }
+  h1 { color: #fbbf24; font-size: 22px; margin-bottom: 4px; }
+  .subtitle { color: #94a3b8; font-size: 13px; margin-bottom: 16px; }
+  .card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .card h2 {
+    color: #60a5fa;
+    font-size: 14px;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  button {
+    background: #2563eb;
+    color: white;
+    border: none;
+    padding: 12px 18px;
+    border-radius: 8px;
+    font-size: 15px;
+    cursor: pointer;
+    font-weight: 600;
+    width: 100%;
+  }
+  button:hover { background: #1d4ed8; }
+  button:disabled { background: #475569; cursor: not-allowed; }
+  button.secondary { background: #475569; padding: 8px 14px; font-size: 13px; }
+  button.danger { background: #dc2626; padding: 8px 14px; font-size: 13px; }
+  button.success { background: #16a34a; padding: 8px 14px; font-size: 13px; }
+  button.small { padding: 4px 10px; font-size: 12px; width: auto; }
+  input {
+    width: 100%;
+    padding: 8px 10px;
+    background: #0f172a;
+    border: 1px solid #475569;
+    border-radius: 6px;
+    color: #e2e8f0;
+    font-size: 13px;
+    font-family: inherit;
+  }
+  label { display: block; font-size: 11px; color: #94a3b8; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat {
+    background: #0f172a;
+    padding: 10px;
+    border-radius: 6px;
+    text-align: center;
+  }
+  .stat-label { font-size: 10px; color: #94a3b8; text-transform: uppercase; }
+  .stat-value { font-size: 18px; font-weight: bold; margin-top: 4px; }
+  .signal-box {
+    padding: 18px;
+    border-radius: 8px;
+    border-left: 5px solid;
+  }
+  .signal-OPEN { background: #14532d33; border-color: #16a34a; }
+  .signal-HOLD { background: #1e293b; border-color: #64748b; }
+  .signal-CLOSE { background: #7f1d1d33; border-color: #dc2626; }
+  .signal-WAIT { background: #78350f33; border-color: #f59e0b; }
+  .signal-action { font-size: 24px; font-weight: bold; margin-bottom: 6px; }
+  .check-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 5px 0; font-size: 13px;
+  }
+  .check-pass { color: #4ade80; }
+  .check-fail { color: #f87171; }
+  .check-skip { color: #64748b; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 4px; border-bottom: 1px solid #334155; }
+  th { color: #94a3b8; font-weight: normal; font-size: 10px; text-transform: uppercase; }
+  .pnl-pos { color: #4ade80; font-weight: bold; }
+  .pnl-neg { color: #f87171; font-weight: bold; }
+  .warning {
+    background: #78350f33;
+    border-left: 4px solid #f59e0b;
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    color: #fcd34d;
+    margin-bottom: 14px;
+  }
+  .status-pill {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .status-ok { background: #14532d; color: #4ade80; }
+  .status-err { background: #7f1d1d; color: #f87171; }
+  .status-pending { background: #78350f; color: #fcd34d; }
+  .row-flex { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .data-row {
+    display: flex; justify-content: space-between;
+    padding: 6px 0; border-bottom: 1px solid #334155;
+    font-size: 13px;
+  }
+  .data-row:last-child { border-bottom: 0; }
+  .data-label { color: #94a3b8; }
+  .data-value { color: #e2e8f0; font-weight: 500; }
+  .spinner {
+    display: inline-block; width: 14px; height: 14px;
+    border: 2px solid #475569; border-top-color: #60a5fa;
+    border-radius: 50%; animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  details { margin-top: 8px; }
+  summary { cursor: pointer; color: #60a5fa; font-size: 12px; }
+  .auto-refresh-status { font-size: 11px; color: #64748b; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>⚡ XAU Strategy Console</h1>
+<div class="subtitle">v3α balanced • Otomatik veri çekme • XAU/USD averaging-down</div>
+
+<div class="warning">
+  ⚠ Backtest 100 seed: median $2,626, 84% survival. Bear regime'de %15-20 silinme riski. Toplam sermayenin <b>max %25</b>'i.
+</div>
+
+<!-- REFRESH BUTTON -->
+<div class="card">
+  <button id="refreshBtn" onclick="refreshAllData()">🔄 VERİLERİ YENİLE & SİNYAL ÜRET</button>
+  <div class="auto-refresh-status" id="lastRefresh">Henüz yenilenmedi</div>
+</div>
+
+<!-- DATA STATUS -->
+<div class="card" id="dataCard" style="display:none">
+  <h2>📡 Çekilen Canlı Veriler</h2>
+  <div id="dataDisplay"></div>
+</div>
+
+<!-- SIGNAL OUTPUT -->
+<div id="signalOutput"></div>
+
+<!-- PRICE RANGES -->
+<div id="priceRanges"></div>
+
+<!-- POSITIONS -->
+<div class="card">
+  <h2>📊 Açık Pozisyonlar</h2>
+  <div class="grid-2" style="margin-bottom: 10px;">
+    <div>
+      <label>Yeni pozisyon entry $</label>
+      <input type="number" id="newPosPrice" placeholder="Örn: 4500.00" step="0.01">
+    </div>
+    <div style="display: flex; align-items: end;">
+      <button class="success" onclick="addPosition()" style="width:100%">+ Pozisyon Ekle</button>
+    </div>
+  </div>
+  <table id="posTable">
+    <thead>
+      <tr><th>#</th><th>Tarih</th><th>Entry</th><th>TP</th><th>P&L</th><th></th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+  <div class="grid-3" id="accountStats" style="margin-top: 12px;"></div>
+  <div class="row-flex" style="margin-top: 12px;">
+    <button class="danger" onclick="closeAll()" style="flex:1">⚠ Tümünü Kapat</button>
+    <button class="secondary" onclick="exportData()">📤 Yedek</button>
+    <button class="secondary" onclick="document.getElementById('importFile').click()">📥 Geri Yükle</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div class="card">
+  <h2>⚙ API Ayarları</h2>
+  <div style="font-size:12px;color:#94a3b8;margin-bottom:10px">
+    Free key'ler 30 saniyede alınır, yıllarca kullanılır.
+  </div>
+  <div class="grid-2">
+    <div>
+      <label>Twelve Data API Key (gerekli)</label>
+      <input type="text" id="twelveKey" placeholder="api key buraya">
+    </div>
+    <div>
+      <label>FRED API Key (TIPS için, opsiyonel)</label>
+      <input type="text" id="fredKey" placeholder="opsiyonel">
+    </div>
+  </div>
+  <div class="row-flex" style="margin-top: 10px;">
+    <button class="secondary" onclick="saveSettings()">💾 Kaydet</button>
+    <a href="https://twelvedata.com/" target="_blank" style="color:#60a5fa;font-size:12px">→ Twelve Data key al</a>
+    <a href="https://fred.stlouisfed.org/docs/api/api_key.html" target="_blank" style="color:#60a5fa;font-size:12px">→ FRED key al</a>
+  </div>
+  <details>
+    <summary>Sistem mantığı (kısa)</summary>
+    <div style="margin-top: 8px; font-size: 12px; color: #cbd5e1;">
+      <p><b>9 katmanlı güvenlik:</b> Threshold halt → DD halt → Regime gate (3 filter) → Window filter → Position cap → ATR spacing → Margin buffer → Time stop → Take profit.</p>
+      <p style="margin-top:6px"><b>Production config:</b> ATR×0.5 spacing, $8 TP, -20% DD halt, max 20 pos/$5K, 200-SMA + 12M momentum + TIPS regime gate.</p>
+    </div>
+  </details>
+</div>
+
+</div>
+
+<script>
+// ============== STATE ==============
+const STORAGE_KEY = 'xau_state_v2';
+let state = {
+  positions: [],
+  closedPositions: [],
+  initialBalance: 600,
+  peakEquity: 600,
+  lastRefresh: null,
+  liveData: null,
+  settings: { twelveKey: '', fredKey: '' }
+};
+
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
+}
+
+function load() {
+  try {
+    const s = localStorage.getItem(STORAGE_KEY);
+    if (s) {
+      state = { ...state, ...JSON.parse(s) };
+      document.getElementById('twelveKey').value = state.settings.twelveKey || '';
+      document.getElementById('fredKey').value = state.settings.fredKey || '';
+      if (state.lastRefresh) {
+        document.getElementById('lastRefresh').textContent = 'Son yenileme: ' + state.lastRefresh;
+      }
+      if (state.liveData) renderData(state.liveData);
+    }
+  } catch(e) { console.error('load fail:', e); }
+}
+
+function saveSettings() {
+  state.settings.twelveKey = document.getElementById('twelveKey').value.trim();
+  state.settings.fredKey = document.getElementById('fredKey').value.trim();
+  save();
+  alert('Ayarlar kaydedildi.');
+}
+
+// ============== DATA FETCHING ==============
+
+async function fetchTwelveData(symbol, interval, outputsize) {
+  const key = state.settings.twelveKey;
+  if (!key) throw new Error('Twelve Data API key yok');
+  const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(symbol)}&interval=${interval}&outputsize=${outputsize}&apikey=${key}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = await res.json();
+  if (data.code || data.status === 'error') {
+    throw new Error(data.message || 'Twelve Data error');
+  }
+  if (!data.values || data.values.length === 0) {
+    throw new Error('Boş veri');
+  }
+  return data.values.reverse().map(v => ({
+    date: v.datetime,
+    open: parseFloat(v.open),
+    high: parseFloat(v.high),
+    low: parseFloat(v.low),
+    close: parseFloat(v.close),
+  }));
+}
+
+async function fetchFREDSeries(seriesId) {
+  const key = state.settings.fredKey;
+  if (!key) {
+    console.warn(`FRED ${seriesId}: key yok, atlanıyor`);
+    return null;
+  }
+  const fredUrl = `https://api.stlouisfed.org/fred/series/observations?series_id=${seriesId}&api_key=${key}&file_type=json&sort_order=desc&limit=70`;
+
+  // Multi-proxy fallback chain
+  const attempts = [
+    { name: 'direct',          url: fredUrl },
+    { name: 'corsproxy.io',    url: `https://corsproxy.io/?${encodeURIComponent(fredUrl)}` },
+    { name: 'allorigins.win',  url: `https://api.allorigins.win/raw?url=${encodeURIComponent(fredUrl)}` },
+    { name: 'cors-anywhere',   url: `https://cors-anywhere.herokuapp.com/${fredUrl}` },
+  ];
+
+  for (const attempt of attempts) {
+    try {
+      console.log(`FRED ${seriesId} via ${attempt.name}: trying...`);
+      const res = await fetch(attempt.url, { headers: { 'Accept': 'application/json' } });
+      if (!res.ok) {
+        console.warn(`  ✗ ${attempt.name}: HTTP ${res.status}`);
+        continue;
+      }
+      const text = await res.text();
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        console.warn(`  ✗ ${attempt.name}: JSON parse error, response başlangıcı: ${text.slice(0,150)}`);
+        continue;
+      }
+      if (data.error_code || !data.observations) {
+        console.warn(`  ✗ ${attempt.name}: ${data.error_message || 'observations missing'}`);
+        continue;
+      }
+      console.log(`  ✓ ${attempt.name}: ${data.observations.length} obs alındı`);
+      return data.observations
+        .filter(o => o.value !== '.')
+        .map(o => ({ date: o.date, value: parseFloat(o.value) }))
+        .reverse();
+    } catch (err) {
+      console.warn(`  ✗ ${attempt.name}: ${err.message}`);
+    }
+  }
+  console.error(`FRED ${seriesId}: tüm proxy'ler başarısız`);
+  return null;
+}
+
+// ============== INDICATORS ==============
+
+function computeATR(candles, period = 14) {
+  if (candles.length < period + 1) return null;
+  let trs = [];
+  for (let i = 1; i < candles.length; i++) {
+    const tr = Math.max(
+      candles[i].high - candles[i].low,
+      Math.abs(candles[i].high - candles[i-1].close),
+      Math.abs(candles[i].low - candles[i-1].close)
+    );
+    trs.push(tr);
+  }
+  const recent = trs.slice(-period);
+  return recent.reduce((a, b) => a + b, 0) / period;
+}
+
+function computeSMA(candles, period) {
+  if (candles.length < period) return null;
+  const closes = candles.slice(-period).map(c => c.close);
+  return closes.reduce((a, b) => a + b, 0) / period;
+}
+
+function computeMomentum(candles, periodDays) {
+  if (candles.length < periodDays) return null;
+  const latest = candles[candles.length - 1].close;
+  const past = candles[candles.length - periodDays].close;
+  return latest / past - 1;
+}
+
+// ============== MAIN REFRESH ==============
+
+async function refreshAllData() {
+  const btn = document.getElementById('refreshBtn');
+  const lastRef = document.getElementById('lastRefresh');
+
+  // Always re-read keys from inputs (auto-save)
+  state.settings.twelveKey = document.getElementById('twelveKey').value.trim();
+  state.settings.fredKey = document.getElementById('fredKey').value.trim();
+  save();
+
+  if (!state.settings.twelveKey) {
+    alert('Önce Twelve Data API key gir (free, 30 saniyede alınır). Aşağıda link var.');
+    document.getElementById('twelveKey').focus();
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Veriler çekiliyor...';
+  lastRef.innerHTML = '<span class="spinner"></span> Yükleniyor...';
+
+  console.log('=== REFRESH START ===');
+  console.log(`Twelve Data key: ${state.settings.twelveKey ? state.settings.twelveKey.slice(0,8) + '...' : 'YOK'}`);
+  console.log(`FRED key: ${state.settings.fredKey ? state.settings.fredKey.slice(0,8) + '...' : 'YOK'}`);
+
+  const errors = [];
+  let liveData = { timestamp: new Date().toISOString(), sources: {} };
+
+  const tasks = [
+    fetchTwelveData('XAU/USD', '1day', 300)
+      .then(c => { liveData.gold_daily = c; liveData.sources.gold_daily = 'twelve_data'; })
+      .catch(err => errors.push(`Gold daily: ${err.message}`)),
+
+    fetchTwelveData('XAU/USD', '1week', 210)
+      .then(c => { liveData.gold_weekly = c; liveData.sources.gold_weekly = 'twelve_data'; })
+      .catch(err => errors.push(`Gold weekly: ${err.message}`)),
+
+    // DXY: Twelve Data'da DXY çoğu free planda yok, USDX güvenilmez (yanlış değer).
+    // Doğrudan FRED DTWEXBGS (Trade Weighted USD Index, gerçek DXY benzeri ~120 civarı)
+    (async () => {
+      try {
+        const c = await fetchTwelveData('DXY', '1day', 100);
+        liveData.dxy_daily = c;
+        liveData.sources.dxy_daily = 'twelve_data';
+      } catch (err1) {
+        console.log('Twelve DXY başarısız, FRED DTWEXBGS deneniyor...');
+        const obs = await fetchFREDSeries('DTWEXBGS');
+        if (obs && obs.length > 0) {
+          liveData.dxy_daily = obs.map(o => ({
+            date: o.date, open: o.value, high: o.value, low: o.value, close: o.value,
+          }));
+          liveData.sources.dxy_daily = 'fred:DTWEXBGS';
+        } else {
+          errors.push(`DXY: çekilemedi (Twelve Data + FRED ikisi de başarısız)`);
+          liveData.dxy_daily = null;
+        }
+      }
+    })(),
+
+    fetchFREDSeries('DFII10')
+      .then(o => { if (o) { liveData.tips_yield = o; liveData.sources.tips_yield = 'fred'; } })
+      .catch(err => errors.push(`TIPS: ${err.message}`)),
+  ];
+
+  await Promise.all(tasks);
+
+  if (!liveData.gold_daily) {
+    btn.disabled = false;
+    btn.innerHTML = '🔄 VERİLERİ YENİLE & SİNYAL ÜRET';
+    lastRef.innerHTML = `<span class="status-pill status-err">HATA</span> ${errors.join('; ')}`;
+    return;
+  }
+
+  const candles = liveData.gold_daily;
+  const latest = candles[candles.length - 1];
+  liveData.computed = {
+    current_price: latest.close,
+    last_date: latest.date,
+    atr_14: computeATR(candles, 14),
+    sma_200: computeSMA(candles, 200),
+    momentum_252d: computeMomentum(candles, 252),
+    wma_200: liveData.gold_weekly ? computeSMA(liveData.gold_weekly, 200) : null,
+  };
+
+  if (liveData.dxy_daily && liveData.dxy_daily.length > 0) {
+    const dl = liveData.dxy_daily;
+    liveData.computed.dxy_current = dl[dl.length - 1].close;
+    liveData.computed.dxy_60d_ago = dl.length >= 60 ? dl[dl.length - 60].close : null;
+    liveData.computed.dxy_rising = liveData.computed.dxy_60d_ago
+      ? liveData.computed.dxy_current > liveData.computed.dxy_60d_ago : null;
+  }
+
+  if (liveData.tips_yield && liveData.tips_yield.length > 0) {
+    const tv = liveData.tips_yield.map(t => t.value);
+    liveData.computed.tips_current = tv[tv.length - 1];
+    liveData.computed.tips_60d_max = Math.max(...tv.slice(-60));
+  }
+
+  state.liveData = liveData;
+  state.lastRefresh = new Date().toLocaleString('tr-TR');
+  save();
+
+  renderData(liveData);
+  computeAndShowSignal(liveData);
+
+  btn.disabled = false;
+  btn.innerHTML = '🔄 VERİLERİ YENİLE & SİNYAL ÜRET';
+  if (errors.length > 0) {
+    lastRef.innerHTML = `<span class="status-pill status-pending">UYARI</span> ${state.lastRefresh} | ${errors.join('; ')}`;
+  } else {
+    lastRef.innerHTML = `<span class="status-pill status-ok">✓ TAMAM</span> ${state.lastRefresh}`;
+  }
+}
+
+// ============== RENDER DATA ==============
+
+function renderData(d) {
+  const c = d.computed;
+  const fredKeySet = !!state.settings.fredKey;
+  const tipsStatus = d.tips_yield && d.tips_yield.length > 0
+    ? `${c.tips_current?.toFixed(2)}% (60d max: ${c.tips_60d_max?.toFixed(2)}%)`
+    : (fredKeySet
+        ? '<span class="check-fail">⚠ FRED çağrısı başarısız (F12 console kontrol)</span>'
+        : '<span class="check-skip">FRED key yok, atlandı</span>');
+  const dxySource = d.sources?.dxy_daily || '';
+  const dxyStatus = c.dxy_current
+    ? `${c.dxy_current.toFixed(2)} ${c.dxy_rising !== null ? (c.dxy_rising ? '↑' : '↓') : ''} <span style="color:#64748b;font-size:11px">(${dxySource})</span>`
+    : '<span class="check-skip">çekilemedi</span>';
+
+  document.getElementById('dataDisplay').innerHTML = `
+    <div class="data-row"><span class="data-label">Gold (XAU/USD)</span><span class="data-value">$${c.current_price.toFixed(2)} <span style="color:#64748b;font-size:11px">(${c.last_date})</span></span></div>
+    <div class="data-row"><span class="data-label">ATR(14) günlük</span><span class="data-value">$${c.atr_14?.toFixed(2)}</span></div>
+    <div class="data-row"><span class="data-label">200-day SMA</span><span class="data-value">$${c.sma_200?.toFixed(2)} ${c.current_price > c.sma_200 ? '✓' : '✗'}</span></div>
+    <div class="data-row"><span class="data-label">12-month return</span><span class="data-value">${(c.momentum_252d * 100)?.toFixed(1)}% ${c.momentum_252d > 0 ? '✓' : '✗'}</span></div>
+    <div class="data-row"><span class="data-label">200-week MA</span><span class="data-value">$${c.wma_200?.toFixed(2) ?? '—'} ${c.wma_200 ? (c.current_price > c.wma_200 ? '✓' : '✗ HALT') : ''}</span></div>
+    <div class="data-row"><span class="data-label">DXY</span><span class="data-value">${dxyStatus}</span></div>
+    <div class="data-row"><span class="data-label">TIPS yield (DFII10)</span><span class="data-value">${tipsStatus}</span></div>
+  `;
+  document.getElementById('dataCard').style.display = 'block';
+}
+
+// ============== PRICE RANGE PROJECTION ==============
+
+function computeStdev(values) {
+  if (values.length < 2) return 0;
+  const mean = values.reduce((a,b) => a+b, 0) / values.length;
+  const sq = values.map(v => (v - mean) ** 2);
+  return Math.sqrt(sq.reduce((a,b) => a+b, 0) / (values.length - 1));
+}
+
+function renderPriceRanges(d) {
+  const c = d.computed;
+  const price = c.current_price;
+  const atr = c.atr_14;
+  if (!price || !atr) {
+    document.getElementById('priceRanges').innerHTML = '';
+    return;
+  }
+
+  // Daily returns std dev (last 60 days) — alternatif volatility ölçüsü
+  const candles = d.gold_daily;
+  const recent = candles.slice(-60);
+  const dailyReturns = [];
+  for (let i = 1; i < recent.length; i++) {
+    dailyReturns.push((recent[i].close - recent[i-1].close) / recent[i-1].close);
+  }
+  const stdRet = computeStdev(dailyReturns);  // % günlük std
+  const stdMove = stdRet * price;  // $ günlük std
+
+  // ATR-based ranges (Wiener process scaling: σ × √t)
+  const atrRanges = {
+    daily:   { sigma1: atr,            sigma2: atr * 2,            days: 1 },
+    weekly:  { sigma1: atr * Math.sqrt(5),  sigma2: atr * 2 * Math.sqrt(5),  days: 5 },
+    monthly: { sigma1: atr * Math.sqrt(21), sigma2: atr * 2 * Math.sqrt(21), days: 21 },
+  };
+  // StdDev-based ranges (% return üzerinden, geometrik scale)
+  const stdRanges = {
+    daily:   { sigma1: stdMove,            sigma2: stdMove * 2,            days: 1 },
+    weekly:  { sigma1: stdMove * Math.sqrt(5),  sigma2: stdMove * 2 * Math.sqrt(5),  days: 5 },
+    monthly: { sigma1: stdMove * Math.sqrt(21), sigma2: stdMove * 2 * Math.sqrt(21), days: 21 },
+  };
+
+  // 20-day momentum (trend bias bilgi amaçlı)
+  let trend = 0;
+  if (candles.length >= 21) {
+    const past = candles[candles.length - 21].close;
+    trend = (price - past) / past * 100;
+  }
+
+  const fmt = (n) => `$${n.toFixed(0)}`;
+  const renderRow = (label, days, atrR, stdR) => `
+    <tr>
+      <td><b>${label}</b><br><span style="color:#64748b;font-size:11px">${days} ${days === 1 ? 'gün' : 'gün'}</span></td>
+      <td>
+        <span class="pnl-pos">${fmt(price + atrR.sigma1)}</span> /
+        <span class="pnl-neg">${fmt(price - atrR.sigma1)}</span>
+      </td>
+      <td>
+        <span class="pnl-pos">${fmt(price + atrR.sigma2)}</span> /
+        <span class="pnl-neg">${fmt(price - atrR.sigma2)}</span>
+      </td>
+      <td>
+        <span class="pnl-pos">${fmt(price + stdR.sigma1)}</span> /
+        <span class="pnl-neg">${fmt(price - stdR.sigma1)}</span>
+      </td>
+    </tr>
+  `;
+
+  const trendIcon = trend > 5 ? '↑↑' : trend > 1 ? '↑' : trend > -1 ? '→' : trend > -5 ? '↓' : '↓↓';
+  const trendColor = trend > 1 ? '#4ade80' : trend < -1 ? '#f87171' : '#94a3b8';
+
+  document.getElementById('priceRanges').innerHTML = `
+    <div class="card">
+      <h2>📈 Fiyat Tahmin Aralıkları (volatilite-bazlı)</h2>
+      <div style="font-size:12px;color:#94a3b8;margin-bottom:10px">
+        Şu an: <b style="color:#fbbf24">$${price.toFixed(2)}</b> •
+        20g trend: <span style="color:${trendColor};font-weight:600">${trend.toFixed(1)}% ${trendIcon}</span> •
+        ATR(14): $${atr.toFixed(0)} •
+        Daily σ: $${stdMove.toFixed(0)}
+      </div>
+      <table style="font-size:13px">
+        <thead>
+          <tr>
+            <th>Vade</th>
+            <th>±1σ ATR<br><span style="color:#64748b;font-weight:normal">~%68 olasılık</span></th>
+            <th>±2σ ATR<br><span style="color:#64748b;font-weight:normal">~%95 olasılık</span></th>
+            <th>±1σ StdDev<br><span style="color:#64748b;font-weight:normal">return-based</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          ${renderRow('Günlük', atrRanges.daily.days, atrRanges.daily, stdRanges.daily)}
+          ${renderRow('Haftalık', atrRanges.weekly.days, atrRanges.weekly, stdRanges.weekly)}
+          ${renderRow('Aylık', atrRanges.monthly.days, atrRanges.monthly, stdRanges.monthly)}
+        </tbody>
+      </table>
+      <details style="margin-top:12px">
+        <summary>Bu sayılar ne anlama geliyor?</summary>
+        <div style="margin-top:8px;font-size:12px;color:#cbd5e1;line-height:1.6">
+          <p><b>±1σ (68% olasılık):</b> Tarihsel volatilite devam ederse, fiyatın bu aralıkta kalma ihtimali ~%68. Yani 3 günden 1'inde dışına çıkabilir.</p>
+          <p><b>±2σ (95% olasılık):</b> Daha geniş aralık. 20 günden 1'inde dışına çıkma ihtimali. "Sürpriz hareket" sınırı.</p>
+          <p><b>ATR vs StdDev farkı:</b> ATR mutlak fiyat hareketi (true range), StdDev günlük yüzdesel return'lerden. Genelde benzer sonuçlar verir, ATR fat-tail'lere daha duyarlı.</p>
+          <p><b>√t scaling:</b> Volatilite zamanla √t oranında büyür (Wiener process). Haftalık aralık günlüğün √5≈2.24×, aylık √21≈4.58× kadar.</p>
+          <p><b>Önemli sınırlar:</b> Bu volatility band, <b>fiyat tahmini değil</b>. Fed kararı, jeopolitik şok, CPI sürprizi gibi olaylar 2σ dışına itebilir. Trend bias dahil değil — sadece "tipik salınım".</p>
+        </div>
+      </details>
+    </div>
+  `;
+}
+
+// ============== SIGNAL ==============
+
+function computeAndShowSignal(d) {
+  const c = d.computed;
+  const price = c.current_price;
+  const atr = c.atr_14;
+
+  const checks = {
+    sma_ok: c.sma_200 ? price > c.sma_200 : null,
+    momentum_ok: c.momentum_252d !== null ? c.momentum_252d > 0 : null,
+    tips_ok: c.tips_current !== undefined ? c.tips_current < c.tips_60d_max : null,
+  };
+
+  const halts = [];
+  if (c.wma_200 && price < c.wma_200) halts.push(`Gold $${price.toFixed(0)} < 200-week MA $${c.wma_200.toFixed(0)}`);
+  if (c.tips_current !== undefined && c.tips_current > 3.5) halts.push(`TIPS yield ${c.tips_current.toFixed(2)}% > 3.5%`);
+  // DXY threshold scale-aware: Twelve Data DXY ~100-110 baz, FRED DTWEXBGS ~120-130 baz
+  if (c.dxy_current && c.dxy_rising) {
+    const dxySource = d.sources?.dxy_daily || '';
+    const dxyThreshold = dxySource.startsWith('fred') ? 130 : 110;
+    if (c.dxy_current > dxyThreshold) {
+      halts.push(`USD index ${c.dxy_current.toFixed(1)} > ${dxyThreshold} yükseliyor (${dxySource})`);
+    }
+  }
+
+  let score = 0, scoreMax = 0;
+  if (checks.sma_ok !== null) { scoreMax++; if (checks.sma_ok) score++; }
+  if (checks.momentum_ok !== null) { scoreMax++; if (checks.momentum_ok) score++; }
+  if (checks.tips_ok !== null) { scoreMax++; if (checks.tips_ok) score++; }
+
+  const realized = state.closedPositions.reduce((s, p) => s + (p.pnl || 0), 0);
+  const balance = state.initialBalance + realized;
+  const floating = state.positions.reduce((s, p) => s + (price - p.entryPrice) * p.oz, 0);
+  const equity = balance + floating;
+  const usedMargin = state.positions.reduce((s, p) => s + p.margin, 0);
+  const marginLevel = usedMargin > 0 ? equity / usedMargin : Infinity;
+  const cap = Math.max(8, Math.min(80, Math.floor(20 * equity / 5000)));
+  const ddPct = ((equity / state.peakEquity) - 1) * 100;
+  const ddHalted = ddPct < -20;
+
+  const now = new Date();
+  const utcHour = now.getUTCHours();
+  const dayOfWeek = now.getUTCDay();
+  const inEntryWindow = utcHour >= 13 && utcHour < 20;
+  const weekendLockout =
+    (dayOfWeek === 5 && utcHour >= 19) ||
+    (dayOfWeek === 6) ||
+    (dayOfWeek === 0) ||
+    (dayOfWeek === 1 && utcHour < 2);
+
+  let tpsToHit = state.positions.filter(p => price >= p.tpPrice);
+
+  let action = 'HOLD', reason = '', cls = 'HOLD';
+  let suggestedEntry = null;
+
+  if (halts.length > 0) {
+    action = 'CLOSE_ALL'; cls = 'CLOSE';
+    reason = `THRESHOLD HALT: ${halts.join('; ')}`;
+  } else if (ddHalted) {
+    action = 'CLOSE_ALL (DD HALT)'; cls = 'CLOSE';
+    reason = `Drawdown ${ddPct.toFixed(1)}% < -20%. Tümünü kapat, 30 gün cooldown.`;
+  } else if (tpsToHit.length > 0) {
+    action = `CLOSE ${tpsToHit.length} POSITION (TP)`; cls = 'CLOSE';
+    reason = `TP hit: pozisyon #${tpsToHit.map(p => p.id).join(', #')}`;
+  } else if (score === 0) {
+    action = 'NO_NEW_ENTRIES'; cls = 'WAIT';
+    reason = `Regime score 0/${scoreMax}. Mevcut pozisyonları tut.`;
+  } else if (weekendLockout) {
+    action = 'NO_NEW_ENTRIES'; cls = 'WAIT';
+    reason = `Weekend lockout (UTC ${utcHour}:00, ${['Pzr','Pzt','Sal','Çar','Per','Cum','Cmt'][dayOfWeek]}).`;
+  } else if (!inEntryWindow) {
+    action = 'WAIT_FOR_WINDOW'; cls = 'WAIT';
+    reason = `Entry window dışı (şu an UTC ${utcHour}:00, gerekli 13-20).`;
+  } else if (state.positions.length >= cap) {
+    action = 'CAP_REACHED'; cls = 'WAIT';
+    reason = `Position cap dolu (${state.positions.length}/${cap}).`;
+  } else if (marginLevel < 1.0 && marginLevel !== Infinity) {
+    action = 'MARGIN_BUFFER'; cls = 'WAIT';
+    reason = `Margin level düşük (${marginLevel.toFixed(2)} < 1.0).`;
+  } else {
+    const lastPos = state.positions[state.positions.length - 1];
+    const spacing = Math.max(5, Math.min(100, atr * 0.5));
+    if (lastPos) {
+      const gap = lastPos.entryPrice - price;
+      if (gap < spacing) {
+        action = 'WAIT_DROP'; cls = 'WAIT';
+        reason = `ATR spacing yetersiz: $${spacing.toFixed(1)} gerek, $${gap.toFixed(1)} var. Hedef: fiyat $${(lastPos.entryPrice - spacing).toFixed(2)} altına.`;
+      }
+    }
+    if (action === 'HOLD') {
+      const multiplier = score === scoreMax ? 1.0 : (score === scoreMax - 1 ? 0.5 : 0);
+      if (multiplier > 0) {
+        const lotSize = (0.01 * multiplier).toFixed(3);
+        action = `OPEN ${lotSize} LOT`; cls = 'OPEN';
+        suggestedEntry = price;
+        reason = `Regime ${score}/${scoreMax} (${(multiplier * 100).toFixed(0)}% size). Entry $${price.toFixed(2)}, TP $${(price + 8).toFixed(2)}.`;
+      } else {
+        action = 'NO_NEW_ENTRIES'; cls = 'WAIT';
+        reason = `Regime multiplier 0.`;
+      }
+    }
+  }
+
+  const checkStr = (label, val) => {
+    if (val === null) return `<div class="check-row check-skip">○ ${label} (veri yok)</div>`;
+    if (val) return `<div class="check-row check-pass">✓ ${label}</div>`;
+    return `<div class="check-row check-fail">✗ ${label}</div>`;
+  };
+
+  document.getElementById('signalOutput').innerHTML = `
+    <div class="card">
+      <h2>🎯 Sinyal</h2>
+      <div class="signal-box signal-${cls}">
+        <div class="signal-action">${action}</div>
+        <div>${reason}</div>
+        ${suggestedEntry ? `<div style="margin-top:10px"><button class="success small" onclick="document.getElementById('newPosPrice').value=${suggestedEntry.toFixed(2)};document.getElementById('newPosPrice').scrollIntoView({behavior:'smooth'})">→ Pozisyon ekle ekranına git</button></div>` : ''}
+      </div>
+      <div style="margin-top: 14px;">
+        <div style="font-weight:600;color:white;margin-bottom:6px;font-size:13px">REGIME SCORE: ${score}/${scoreMax}</div>
+        ${checkStr('Gold > 200-day SMA', checks.sma_ok)}
+        ${checkStr('12-month momentum > 0', checks.momentum_ok)}
+        ${checkStr('TIPS NOT at 60-day high', checks.tips_ok)}
+      </div>
+      ${halts.length > 0 ? `<div class="signal-box signal-CLOSE" style="margin-top:10px;font-size:13px"><b>⚠ THRESHOLD HALTS</b><br>${halts.join('<br>')}</div>` : ''}
+      <div class="grid-3" style="margin-top: 12px;">
+        <div class="stat">
+          <div class="stat-label">ATR Spacing</div>
+          <div class="stat-value">$${(Math.max(5, Math.min(100, atr * 0.5))).toFixed(1)}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Cap</div>
+          <div class="stat-value">${state.positions.length}/${cap}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">DD</div>
+          <div class="stat-value ${ddPct < -10 ? 'pnl-neg' : 'pnl-pos'}">${ddPct.toFixed(1)}%</div>
+        </div>
+      </div>
+    </div>
+  `;
+  renderPriceRanges(d);
+  renderPositions();
+  recomputeStats();
+}
+
+// ============== POSITIONS ==============
+
+function addPosition() {
+  const price = parseFloat(document.getElementById('newPosPrice').value);
+  if (!price || price <= 0) { alert('Geçerli fiyat gir'); return; }
+  const spread = 0.40, tp = 8.0, lot = 0.01, oz = lot * 100;
+  const margin = (price * oz) / 100;
+  const allIds = [...state.positions, ...state.closedPositions].map(p => p.id);
+  const nextId = allIds.length === 0 ? 1 : Math.max(...allIds) + 1;
+  state.positions.push({
+    id: nextId,
+    entryDate: new Date().toISOString().slice(0, 10),
+    entryPrice: price + spread / 2,
+    tpPrice: price + tp + spread / 2,
+    margin: margin,
+    oz: oz,
+  });
+  document.getElementById('newPosPrice').value = '';
+  save();
+  renderPositions();
+  recomputeStats();
+  if (state.liveData) computeAndShowSignal(state.liveData);
+}
+
+function closePosition(id) {
+  if (!state.liveData) { alert('Önce verileri çek'); return; }
+  const price = state.liveData.computed.current_price;
+  const idx = state.positions.findIndex(p => p.id === id);
+  if (idx < 0) return;
+  const pos = state.positions[idx];
+  const pnl = (price - pos.entryPrice) * pos.oz;
+  state.closedPositions.push({ ...pos, closeDate: new Date().toISOString().slice(0,10), closePrice: price, pnl });
+  state.positions.splice(idx, 1);
+  save();
+  renderPositions();
+  recomputeStats();
+  if (state.liveData) computeAndShowSignal(state.liveData);
+}
+
+function closeAll() {
+  if (!confirm('Tüm açık pozisyonları kapat?')) return;
+  if (!state.liveData) { alert('Önce verileri çek'); return; }
+  const price = state.liveData.computed.current_price;
+  state.positions.forEach(pos => {
+    const pnl = (price - pos.entryPrice) * pos.oz;
+    state.closedPositions.push({ ...pos, closeDate: new Date().toISOString().slice(0,10), closePrice: price, pnl, reason: 'CLOSE_ALL' });
+  });
+  state.positions = [];
+  save();
+  renderPositions();
+  recomputeStats();
+  if (state.liveData) computeAndShowSignal(state.liveData);
+}
+
+function renderPositions() {
+  const tbody = document.querySelector('#posTable tbody');
+  tbody.innerHTML = '';
+  const price = state.liveData?.computed?.current_price || 0;
+  state.positions.forEach(pos => {
+    const pnl = (price - pos.entryPrice) * pos.oz;
+    const cls = pnl >= 0 ? 'pnl-pos' : 'pnl-neg';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${pos.id}</td>
+      <td style="font-size:11px">${pos.entryDate}</td>
+      <td>$${pos.entryPrice.toFixed(2)}</td>
+      <td>$${pos.tpPrice.toFixed(2)}</td>
+      <td class="${cls}">$${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)}</td>
+      <td><button class="small secondary" onclick="closePosition(${pos.id})">Kapat</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+  if (state.positions.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#64748b;padding:14px">Açık pozisyon yok</td></tr>';
+  }
+}
+
+function recomputeStats() {
+  const price = state.liveData?.computed?.current_price || 0;
+  const realized = state.closedPositions.reduce((s, p) => s + (p.pnl || 0), 0);
+  const balance = state.initialBalance + realized;
+  const floating = state.positions.reduce((s, p) => s + (price - p.entryPrice) * p.oz, 0);
+  const equity = balance + floating;
+  if (equity > state.peakEquity) state.peakEquity = equity;
+
+  document.getElementById('accountStats').innerHTML = `
+    <div class="stat">
+      <div class="stat-label">Equity</div>
+      <div class="stat-value ${equity >= state.initialBalance ? 'pnl-pos' : 'pnl-neg'}">$${equity.toFixed(0)}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Realized</div>
+      <div class="stat-value ${realized >= 0 ? 'pnl-pos' : 'pnl-neg'}">$${realized >= 0 ? '+' : ''}${realized.toFixed(0)}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Floating</div>
+      <div class="stat-value ${floating >= 0 ? 'pnl-pos' : 'pnl-neg'}">$${floating >= 0 ? '+' : ''}${floating.toFixed(0)}</div>
+    </div>
+  `;
+  save();
+}
+
+// ============== EXPORT/IMPORT ==============
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `xau_state_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const imported = JSON.parse(e.target.result);
+      if (confirm('Mevcut veri silinecek. Devam?')) {
+        state = imported;
+        save();
+        load();
+        renderPositions();
+        recomputeStats();
+        if (state.liveData) {
+          renderData(state.liveData);
+          computeAndShowSignal(state.liveData);
+        }
+      }
+    } catch { alert('Geçersiz JSON'); }
+  };
+  reader.readAsText(file);
+}
+
+// ============== INIT ==============
+load();
+renderPositions();
+recomputeStats();
+</script>
+</body>
+</html>
